@@ -39,6 +39,9 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
+      # LayoutProps and friends are generated into .next/types, which a fresh
+      # checkout doesn't have yet
+      - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm test
       - run: npm run build
