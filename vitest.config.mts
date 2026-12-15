@@ -1,6 +1,12 @@
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
 
+// node 25+ ships its own `localStorage` global, undefined without
+// --localstorage-file, and it shadows jsdom's. Switch it off in the workers;
+// older nodes don't know the flag and refuse to start with it, so ask first.
+const WEBSTORAGE_OFF = "--no-experimental-webstorage";
+const execArgv = process.allowedNodeEnvironmentFlags.has(WEBSTORAGE_OFF) ? [WEBSTORAGE_OFF] : [];
+
 // No @vitejs/plugin-react here on purpose: next 16 brings its own
 // (rolldown-based) vite, vitest bundles a different one, and passing a
 // plugin typed against one into the other is a type error with no runtime
@@ -15,6 +21,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    pool: "forks",
+    poolOptions: { forks: { execArgv } },
     setupFiles: ["./src/test/setup.ts"],
     globals: true,
     // the integration tests reach step 4 the way a visitor does, through
