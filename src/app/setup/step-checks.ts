@@ -51,6 +51,7 @@ import {
 } from "./software";
 import {
   rootPasswordFor,
+  validateAlertEmail,
   validateClientId,
   validateIssuerUrl,
   validateRealm,
@@ -58,6 +59,7 @@ import {
   validateSshKeys,
 } from "./access";
 import { bootDiskFor, validateBootDiskName } from "./boot-disk";
+import { reportFor, validateDiscovery } from "./discover";
 import {
   RETENTION_FIELDS,
   maxBackupsKept,
@@ -123,9 +125,10 @@ export type CheckedState = Pick<
   | "access"
   | "software"
   | "install"
+  | "discover"
 >;
 
-const STEP_ORDER: WizardStepId[] = ["location", "hardware", "network", "storage", "backups", "access", "software", "install"];
+const STEP_ORDER: WizardStepId[] = ["location", "hardware", "network", "storage", "backups", "access", "software", "install", "discover"];
 
 function nodeLabel(node: NodeInfo, index: number): string {
   return `node ${String(index + 1).padStart(2, "0")} — ${node.name || "unnamed"}`;
@@ -274,6 +277,7 @@ export function accessProblems(state: CheckedState): StepProblem[] {
   const { problems, check } = collector("access");
   const { access } = state;
   check("cluster", "ssh public key", validateSshKeys(access.sshKeys));
+  check("cluster", "alert email", validateAlertEmail(access.alertEmail));
   state.nodes.forEach((node, i) => {
     check(nodeLabel(node, i), "root password", validateRootPassword(rootPasswordFor(access, i)));
   });
@@ -367,6 +371,18 @@ export function installProblems(state: CheckedState): StepProblem[] {
   return problems;
 }
 
+/**
+ * Step 9 checks only what's pasted: a node without a report yet isn't a
+ * problem, one that can't be read or came from another node is.
+ */
+export function discoverProblems(state: CheckedState): StepProblem[] {
+  const { problems, check } = collector("discover");
+  state.nodes.forEach((node, i) =>
+    check(nodeLabel(node, i), "report", validateDiscovery(reportFor(state.discover, i), node, state.hostnameSuffix)),
+  );
+  return problems;
+}
+
 const CHECKS: Record<WizardStepId, (state: CheckedState) => StepProblem[]> = {
   location: locationProblems,
   hardware: hardwareProblems,
@@ -376,6 +392,7 @@ const CHECKS: Record<WizardStepId, (state: CheckedState) => StepProblem[]> = {
   access: accessProblems,
   software: softwareProblems,
   install: installProblems,
+  discover: discoverProblems,
 };
 
 /**

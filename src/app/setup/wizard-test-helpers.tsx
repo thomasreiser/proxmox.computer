@@ -10,7 +10,8 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import Setup from "./page";
 import { STORAGE_KEY, type PersistedState } from "./wizard-state";
-import { loadPersistedState, persistCurrentStep } from "./saved-state";
+import { loadPersistedState, persistCurrentStep, savePersistedState } from "./saved-state";
+import { problemsUpTo } from "./step-checks";
 
 export type User = ReturnType<typeof userEvent.setup>;
 
@@ -130,7 +131,9 @@ export async function renderAtNetworkStep(opts: { nodeCount?: string; onHardware
 
   // even with no edits at all, the first autosave still has to land before
   // the hand-off can read a state back out
-  await waitForSave(() => true);
+  // the save has to hold the whole form, not just have changed: a burst of
+  // typing slower than the debounce saves a half-filled step first
+  await waitForSave((state) => problemsUpTo("hardware", state).length === 0);
   await persistCurrentStep("network");
   first.unmount();
 
@@ -158,7 +161,7 @@ export async function renderAtStorageStep(opts: {
   await waitFor(() => expect(window.localStorage.getItem(STORAGE_KEY)).not.toBe(before), {
     timeout: SAVE_TIMEOUT,
   });
-  await waitForSave(() => true);
+  await waitForSave((state) => problemsUpTo("network", state).length === 0);
   await persistCurrentStep("storage");
 
   // remounting in place — the step-2 tree is still up, so it has to go
@@ -233,4 +236,19 @@ export async function renderAtBackupsStep() {
   render(<Setup />);
   expect(await screen.findByRole("heading", { name: "backups" })).toBeInTheDocument();
   return user;
+}
+
+/**
+ * Edits the saved setup and reopens the wizard on it — for a save the form
+ * can't make itself (one from an older build, say). Done after a hand-off,
+ * never while a step is still typing: the form's own autosave would write
+ * over it.
+ */
+export async function reopenWithSave(edit: (state: PersistedState) => void) {
+  const state = (await saved()) as PersistedState;
+  edit(state);
+  cleanup();
+  await savePersistedState(state);
+  render(<Setup />);
+  await screen.findByRole("heading", { name: state.currentStep });
 }

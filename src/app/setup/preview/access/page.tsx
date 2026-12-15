@@ -100,7 +100,7 @@ function AccessPreviewPage() {
         {hydrated && (
           <div className="mx-auto flex max-w-6xl flex-col" style={{ gap: "var(--space-5)" }}>
             <div>
-              <p className="meta pc-stepflow__meta"># step 6 of 8 — preview</p>
+              <p className="meta pc-stepflow__meta"># step 6 of 9 — preview</p>
               <h2 className="h2 pc-stepflow__title">access</h2>
               <p className="body pc-stepflow__intro">
                 Who gets in, and how. Passwords are never shown here — only
@@ -135,6 +135,10 @@ function AccessPreviewPage() {
                     <span className="code pc-summary__val pc-summary__val--sm">
                       {saved.access.disablePasswordSsh ? "off" : "on"}
                     </span>
+                  </div>
+                  <div className="pc-summary__cell">
+                    <span className="label pc-summary__key">alerts to</span>
+                    <span className="code pc-summary__val pc-summary__val--sm">{saved.access.alertEmail || "—"}</span>
                   </div>
                   <div className="pc-summary__cell">
                     <span className="label pc-summary__key">oidc</span>

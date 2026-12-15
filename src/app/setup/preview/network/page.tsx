@@ -328,7 +328,7 @@ function NetworkPreviewPage() {
         {hydrated && (
           <div className="mx-auto flex max-w-6xl flex-col" style={{ gap: "var(--space-5)" }}>
             <div>
-              <p className="meta pc-stepflow__meta"># step 3 of 8 — preview</p>
+              <p className="meta pc-stepflow__meta"># step 3 of 9 — preview</p>
               <h2 className="h2 pc-stepflow__title">network</h2>
               <p className="body pc-stepflow__intro">
                 Every nic, cabled to {SWITCH_NAME}. Matching colors mean the same

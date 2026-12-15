@@ -12,7 +12,8 @@ import { defaultBackupPlan } from "./backups";
 import { defaultAccessPlan } from "./access";
 import { defaultSoftwarePlan, newGuest } from "./software";
 import { defaultStoragePlan } from "./derive";
-import { accessPlan, backupPlan, cluster, disks, installPlan, persistedState, softwarePlan } from "./test-fixtures";
+import { accessPlan, backupPlan, cluster, discoveryOutput, disks, installPlan, persistedState, softwarePlan } from "./test-fixtures";
+import { defaultDiscoverPlan } from "./discover";
 import { defaultInstallPlan } from "./boot-disk";
 import { STEP_VERSIONS, STORAGE_VERSION, isPersistedState, type PersistedState, type SavedStepId } from "./wizard-state";
 
@@ -84,6 +85,16 @@ describe("restoreSaved", () => {
     expect(restored.state.access).toEqual(defaultAccessPlan());
   });
 
+  // access 1 had no alert email: that step starts over, the ones before it stay
+  it("starts access over for a save from before the alert email", () => {
+    const oldAccess: Partial<ReturnType<typeof accessPlan>> = accessPlan();
+    delete oldAccess.alertEmail;
+    const restored = restoreSaved({ ...complete(), stepVersions: { ...STEP_VERSIONS, access: 1 }, access: oldAccess })!;
+    expect(restored.startedOverFrom).toBe("access");
+    expect(restored.state.backups.keepDaily).toBe("14");
+    expect(restored.state.access.alertEmail).toBe("");
+  });
+
   it("starts everything over from the first changed step, when several have", () => {
     const state = { ...complete(), stepVersions: { ...STEP_VERSIONS, network: 0, software: 0 } };
     expect(restoreSaved(state)?.startedOverFrom).toBe("network");
@@ -145,6 +156,54 @@ describe("step 8's boot disks", () => {
     const restored = restoreSaved({ ...complete(), install: { bootDisk: "sda", bootDisks: "sda" } })!;
     expect(restored.startedOverFrom).toBe("install");
     expect(restored.state.install).toEqual(defaultInstallPlan());
+  });
+});
+
+// step 9 arrived in a later build than step 8: a save from before it has
+// no discover section and no version for it
+describe("a save from before step 9 existed", () => {
+  const older = (saved: Partial<PersistedState>) => {
+    const copy = { ...saved };
+    delete copy.discover;
+    const { discover: _discover, ...versions } = STEP_VERSIONS;
+    void _discover;
+    return { ...copy, stepVersions: versions };
+  };
+
+  it("keeps steps 1–8 whole, and starts step 9 with no reports", () => {
+    const saved = complete({ currentStep: "install", install: installPlan({ bootDisks: ["nvme0n1", "sda", "sda"] }) });
+    const restored = restoreSaved(older(saved))!;
+    expect(restored.startedOverFrom).toBe("discover");
+    expect(restored.state.install).toEqual(saved.install);
+    expect(restored.state.software).toEqual(saved.software);
+    expect(restored.state.discover).toEqual(defaultDiscoverPlan());
+    // the visitor stays on step 8, where they were
+    expect(restored.state.currentStep).toBe("install");
+    expect(isPersistedState(restored.state)).toBe(true);
+  });
+
+  it("tells the visitor only step 9 starts over", () => {
+    expect(startedOverNotice("discover")).toBe(
+      "step 9, discover, has changed since this setup was saved — it and the steps after it start over. steps 1–8 are kept.",
+    );
+  });
+});
+
+describe("step 9's reports", () => {
+  it("are kept with a current save", () => {
+    const reports = [discoveryOutput(), "", ""];
+    expect(restoreSaved(complete({ discover: { reports } }))?.state.discover.reports).toEqual(reports);
+  });
+
+  it("start over when an earlier step does", () => {
+    const saved = complete({ discover: { reports: [discoveryOutput()] } });
+    expect(restoreSaved(withStale(saved, "install"))?.state.discover).toEqual(defaultDiscoverPlan());
+  });
+
+  it("start over when they're not the shape they should be", () => {
+    const restored = restoreSaved({ ...complete(), discover: { reports: discoveryOutput() } })!;
+    expect(restored.startedOverFrom).toBe("discover");
+    expect(restored.state.discover).toEqual(defaultDiscoverPlan());
   });
 });
 

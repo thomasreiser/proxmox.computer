@@ -147,7 +147,7 @@ function BackupsPreviewPage() {
         {hydrated && (
           <div className="mx-auto flex max-w-6xl flex-col" style={{ gap: "var(--space-5)" }}>
             <div>
-              <p className="meta pc-stepflow__meta"># step 5 of 8 — preview</p>
+              <p className="meta pc-stepflow__meta"># step 5 of 9 — preview</p>
               <h2 className="h2 pc-stepflow__title">backups</h2>
               <p className="body pc-stepflow__intro">
                 Where every node&apos;s backups go. A solid cyan cable runs over

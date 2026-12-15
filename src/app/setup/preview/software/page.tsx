@@ -92,7 +92,7 @@ function SoftwarePreviewPage() {
         {hydrated && (
           <div className="mx-auto flex max-w-6xl flex-col" style={{ gap: "var(--space-5)" }}>
             <div>
-              <p className="meta pc-stepflow__meta"># step 7 of 8 — preview</p>
+              <p className="meta pc-stepflow__meta"># step 7 of 9 — preview</p>
               <h2 className="h2 pc-stepflow__title">software</h2>
               <p className="body pc-stepflow__intro">
                 Every vm and container, on the node it runs on — and where each

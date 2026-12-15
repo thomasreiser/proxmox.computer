@@ -19,6 +19,7 @@ const ctx = {
   hostnameSuffix: "lab.lan",
   gateway: "10.0.10.1",
   dns: "10.0.10.53",
+  alertEmail: "admin@lab.example",
   location: { country: "at", keyboard: "de", timezone: "Europe/Vienna" },
 };
 const pve01 = () => node({ network: network({ hostLabel: "pve01", cidr: "10.0.10.11/24" }), bootDiskSizeGb: "512" });
@@ -67,7 +68,7 @@ describe("buildAnswerToml", () => {
       country: '"at"',
       timezone: '"Europe/Vienna"',
       fqdn: '"pve01.lab.lan"',
-      mailto: '"root@lab.lan"',
+      mailto: '"admin@lab.example"',
       source: '"from-answer"',
       cidr: '"10.0.10.11/24"',
       gateway: '"10.0.10.1"',
@@ -176,10 +177,32 @@ describe("buildAnswerToml", () => {
   });
 
   it("falls back sensibly without a domain or timezone", () => {
-    const k = keys(buildAnswerToml(pve01(), { ...ctx, hostnameSuffix: "", location: { ...ctx.location, timezone: "" } }, bare));
+    const k = keys(
+      buildAnswerToml(pve01(), { ...ctx, hostnameSuffix: "", alertEmail: "", location: { ...ctx.location, timezone: "" } }, bare),
+    );
     expect(k.fqdn).toBe('"pve01"');
     expect(k.mailto).toBe('"root@localhost"');
     expect(k.timezone).toBe('"UTC"');
+  });
+});
+
+describe("mailto", () => {
+  it("takes the alert email from step 6", () => {
+    const toml = buildAnswerToml(pve01(), { ...ctx, alertEmail: "ops@example.com" }, bare);
+    expect(keys(toml).mailto).toBe('"ops@example.com"');
+    expect(toml).not.toMatch(/none was set in step 6/);
+  });
+
+  // a file made without one still installs, but says the address is made up
+  it("falls back to root at the domain, and says to change it", () => {
+    const toml = buildAnswerToml(pve01(), { ...ctx, alertEmail: "" }, bare);
+    expect(keys(toml).mailto).toBe('"root@lab.lan"');
+    expect(toml).toMatch(/none was set in step 6/);
+  });
+
+  it("is what every node's file carries from the saved setup", async () => {
+    const state = persistedState({ access: accessPlan({ alertEmail: "pve@home.example" }) });
+    for (const file of await prepareAnswerFiles(state)) expect(keys(file.toml).mailto).toBe('"pve@home.example"');
   });
 });
 

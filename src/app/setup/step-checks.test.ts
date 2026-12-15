@@ -4,6 +4,7 @@ import {
   backupProblems,
   hardwareProblems,
   installProblems,
+  discoverProblems,
   locationProblems,
   softwareProblems,
   networkProblems,
@@ -12,7 +13,7 @@ import {
 } from "./step-checks";
 import { required } from "./validation";
 import { newGuest } from "./software";
-import { accessPlan, backupPlan, bond, bridge, cluster, disks, installPlan, network, nics, persistedState, guestWith, softwarePlan } from "./test-fixtures";
+import { accessPlan, backupPlan, bond, bridge, cluster, discoveryOutput, disks, installPlan, network, nics, persistedState, guestWith, softwarePlan } from "./test-fixtures";
 
 // a node whose every required field is filled
 const complete = () => persistedState({ nodes: cluster(3, { ramGb: "64", bootDiskSizeGb: "512" }) });
@@ -268,6 +269,12 @@ describe("accessProblems", () => {
     expect(fields({ sshKeys: "ssh-ed25519 nope" })).toEqual(["cluster: ssh public key"]);
   });
 
+  it("requires a valid alert email", () => {
+    expect(fields({ alertEmail: "" })).toEqual(["cluster: alert email"]);
+    expect(fields({ alertEmail: "root@localhost" })).toEqual(["cluster: alert email"]);
+    expect(fields({ alertEmail: "ops@example.com" })).toEqual([]);
+  });
+
   it("requires every node's root password, by node", () => {
     expect(fields({ rootPasswords: ["long-enough-pw-1", "short", ""] })).toEqual([
       "node 02 — pve02: root password",
@@ -432,6 +439,40 @@ describe("installProblems", () => {
   });
 });
 
+describe("discoverProblems", () => {
+  const fields = (reports: string[]) =>
+    discoverProblems({ ...complete(), discover: { reports } }).map((p) => `${p.where}: ${p.field}: ${p.message}`);
+
+  // a node not installed yet has nothing to report
+  it("finds nothing wrong with no reports pasted yet", () => {
+    expect(fields([])).toEqual([]);
+    expect(fields(["", " ", ""])).toEqual([]);
+  });
+
+  it("finds nothing wrong with each node's own report", () => {
+    expect(fields([discoveryOutput({ hostname: "pve01" }), "", discoveryOutput({ hostname: "pve03.lab.lan" })])).toEqual([]);
+  });
+
+  it("flags a report that can't be read, and one from another node", () => {
+    expect(fields(["nvme0n1 477G", discoveryOutput({ hostname: "pve01" })])).toEqual([
+      "node 01 — pve01: report: not what the discover command prints — run the command above on the node and paste its output",
+      "node 02 — pve02: report: this report is from pve01, not pve02 — paste it under the node it came from",
+    ]);
+  });
+
+  // advice, not a problem: the machine is what it is
+  it("doesn't block on a report that fits the setup badly", () => {
+    expect(fields([discoveryOutput({ nics: [], disks: [] })])).toEqual([]);
+  });
+
+  it("is step 9's, after every other step's", () => {
+    const state = { ...complete(), discover: { reports: ["x"] }, install: installPlan({ bootDisks: ["/dev/sda"] }) };
+    expect(discoverProblems(state)[0].step).toBe("discover");
+    expect(problemsUpTo("install", state).map((p) => p.step)).toEqual(["install"]);
+    expect(problemsUpTo("discover", state).map((p) => p.step)).toEqual(["install", "discover"]);
+  });
+});
+
 describe("problemsUpTo", () => {
   // a later step is built on the earlier ones
   it("includes every earlier step's problems", () => {
@@ -449,6 +490,7 @@ describe("problemsUpTo", () => {
     expect(problemsUpTo("storage", complete())).toEqual([]);
     expect(problemsUpTo("location", complete())).toEqual([]);
     expect(problemsUpTo("install", complete())).toEqual([]);
+    expect(problemsUpTo("discover", complete())).toEqual([]);
     expect(problemsUpTo("backups", complete())).toEqual([]);
     expect(problemsUpTo("access", complete())).toEqual([]);
   });

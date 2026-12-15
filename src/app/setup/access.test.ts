@@ -10,6 +10,7 @@ import {
   sharedRootPasswordHint,
   sshFingerprint,
   sshKeyLines,
+  validateAlertEmail,
   validateClientId,
   validateIssuerUrl,
   validateRealm,
@@ -25,6 +26,8 @@ describe("defaults", () => {
     expect(plan.disablePasswordSsh).toBe(true);
     expect(plan.oidc.enabled).toBe(false);
     expect(plan.sshKeys).toBe("");
+    // asked, never made up — root@<domain> reaches no inbox
+    expect(plan.alertEmail).toBe("");
   });
 
   it("reads a node added since the passwords were set as having none", () => {
@@ -90,6 +93,23 @@ describe("ssh keys", () => {
   it("fingerprints a key the way ssh-keygen does", async () => {
     expect(await sshFingerprint(parseSshPublicKey(ED25519_KEY)!)).toBe(ED25519_FINGERPRINT);
   });
+});
+
+describe("alert email", () => {
+  it("is required", () => {
+    expect(validateAlertEmail("")).toMatch(/^required/);
+  });
+
+  it.each(["you@example.com", "a.b+pve@mail.home.example", "x@y.io"])("takes %s", (value) => {
+    expect(validateAlertEmail(value)).toBeNull();
+  });
+
+  it.each(["you", "you@", "@example.com", "you@localhost", "you@example.", "a b@example.com", "you@@example.com", 'a"b@example.com'])(
+    "refuses %s",
+    (value) => {
+      expect(validateAlertEmail(value)).toMatch(/an address like/);
+    },
+  );
 });
 
 describe("root passwords", () => {

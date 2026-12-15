@@ -10,6 +10,7 @@ export function defaultAccessPlan(): AccessPlan {
   return {
     sshKeys: "",
     disablePasswordSsh: true,
+    alertEmail: "",
     rootPasswords: [],
     oidc: {
       enabled: false,
@@ -131,6 +132,19 @@ export function generatePassword(length = 24): string {
     }
   }
   return out.join("");
+}
+
+// ── alerts ───────────────────────────────────────────────────────────────
+
+/**
+ * Where proxmox mails root's alerts — failed backups, smart warnings,
+ * updates. The installer needs one, and root@<domain> reaches no inbox on a
+ * homelab, so it's asked rather than made up.
+ */
+export function validateAlertEmail(value: string): string | null {
+  if (!value) return "required — proxmox mails failed backups, disk warnings and updates here";
+  if (!/^[^\s@"]+@[^\s@"]+\.[^\s@".]+$/.test(value)) return "an address like you@example.com";
+  return null;
 }
 
 // ── oidc ─────────────────────────────────────────────────────────────────

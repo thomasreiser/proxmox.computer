@@ -36,6 +36,7 @@ import {
   type NicInfo,
   type NicSpeed,
   type InstallPlan,
+  type DiscoverPlan,
   type NodeInfo,
   type NodeNetwork,
   type PersistedState,
@@ -109,6 +110,7 @@ import {
   rootPasswordFor,
   sharedRootPasswordHint,
   sshKeyLines,
+  validateAlertEmail,
   validateClientId,
   validateIssuerUrl,
   validateRealm,
@@ -119,6 +121,7 @@ import {
 import { VaultGate } from "./vault-gate";
 import { CheckedTextField, CidrField, RevealErrorsContext } from "./form-fields";
 import { InstallGuide } from "./install-guide";
+import { DiscoverPanel } from "./discover-panel";
 import { MeterBar } from "./meter-bar";
 import { bootDiskMeter, cephMeter, localMeter, memoryMeter, zfsMeter } from "./capacity";
 import {
@@ -2469,6 +2472,7 @@ function Wizard() {
   const [access, setAccess] = useState<AccessPlan>(initial.access);
   const [software, setSoftware] = useState<SoftwarePlan>(initial.software);
   const [install, setInstall] = useState<InstallPlan>(initial.install);
+  const [discover, setDiscover] = useState<DiscoverPlan>(initial.discover);
   // set when a save came back only in part: this build changed a step
   const [startedOver, setStartedOver] = useState<string | null>(null);
   // the kubernetes planner's layout while it's open — not saved: it only makes guests
@@ -2518,6 +2522,7 @@ function Wizard() {
       );
       setSoftware(saved.software);
       setInstall(saved.install);
+      setDiscover(saved.discover);
       } else {
         // a new setup starts from the browser it's being made in
         setLocation(detectLocation(navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone));
@@ -2556,6 +2561,8 @@ function Wizard() {
       software,
       // nor its boot disk
       install: { ...install, bootDisks: nodes.map((_, i) => install.bootDisks[i] ?? "") },
+      // nor its report
+      discover: { reports: nodes.map((_, i) => discover.reports[i] ?? "") },
     }),
     [
       currentStep,
@@ -2576,6 +2583,7 @@ function Wizard() {
       access,
       software,
       install,
+      discover,
     ],
   );
 
@@ -3190,7 +3198,7 @@ function Wizard() {
           <RevealErrorsContext.Provider value={revealErrors}>
           {currentStep === "location" && (
             <div className="pc-stepflow__card">
-              <p className="meta pc-stepflow__meta"># step 1 of 8</p>
+              <p className="meta pc-stepflow__meta"># step 1 of 9</p>
               <h2 className="h2 pc-stepflow__title">location</h2>
               <p className="body pc-stepflow__intro">
                 Where the cluster lives. The installer asks these three before
@@ -3284,7 +3292,7 @@ function Wizard() {
 
           {currentStep === "hardware" && (
             <div className="pc-stepflow__card">
-              <p className="meta pc-stepflow__meta"># step 2 of 8</p>
+              <p className="meta pc-stepflow__meta"># step 2 of 9</p>
               <h2 className="h2 pc-stepflow__title">hardware</h2>
               <p className="body pc-stepflow__intro">
                 Tell us about every node. proxmox.computer uses this to plan
@@ -3430,7 +3438,7 @@ function Wizard() {
 
           {currentStep === "network" && (
             <div className="pc-stepflow__card">
-              <p className="meta pc-stepflow__meta"># step 3 of 8</p>
+              <p className="meta pc-stepflow__meta"># step 3 of 9</p>
               <h2 className="h2 pc-stepflow__title">network</h2>
               <p className="body pc-stepflow__intro">
                 Set the domain and address range for your homelab.
@@ -3773,7 +3781,7 @@ function Wizard() {
 
           {currentStep === "storage" && (
             <div className="pc-stepflow__card">
-              <p className="meta pc-stepflow__meta"># step 4 of 8</p>
+              <p className="meta pc-stepflow__meta"># step 4 of 9</p>
               <h2 className="h2 pc-stepflow__title">storage</h2>
               <p className="body pc-stepflow__intro">
                 Step 2 asked what disks each node has. This decides what
@@ -4210,7 +4218,7 @@ function Wizard() {
 
           {currentStep === "backups" && (
             <div className="pc-stepflow__card">
-              <p className="meta pc-stepflow__meta"># step 5 of 8</p>
+              <p className="meta pc-stepflow__meta"># step 5 of 9</p>
               <h2 className="h2 pc-stepflow__title">backups</h2>
               <p className="body pc-stepflow__intro">
                 Ceph and zfs replication keep guests running through a failed
@@ -4429,7 +4437,7 @@ function Wizard() {
           )}
           {currentStep === "access" && (
             <div className="pc-stepflow__card">
-              <p className="meta pc-stepflow__meta"># step 6 of 8</p>
+              <p className="meta pc-stepflow__meta"># step 6 of 9</p>
               <h2 className="h2 pc-stepflow__title">access</h2>
               <p className="body pc-stepflow__intro">
                 How you get into the nodes once they&apos;re installed: one ssh
@@ -4477,6 +4485,16 @@ function Wizard() {
                     />
                   ))}
                 </div>
+
+                <CheckedTextField
+                  id="alert-email"
+                  label="alert email"
+                  hint="where proxmox mails failed backups, disk warnings and updates — one you actually read"
+                  placeholder="you@example.com"
+                  value={access.alertEmail}
+                  validate={validateAlertEmail}
+                  onChange={(alertEmail) => setAccess((a) => ({ ...a, alertEmail }))}
+                />
 
                 <label className="pc-checkbox">
                   <input
@@ -4622,7 +4640,7 @@ function Wizard() {
           )}
           {currentStep === "software" && (
             <div className="pc-stepflow__card">
-              <p className="meta pc-stepflow__meta"># step 7 of 8</p>
+              <p className="meta pc-stepflow__meta"># step 7 of 9</p>
               <h2 className="h2 pc-stepflow__title">software</h2>
               <p className="body pc-stepflow__intro">
                 The vms and containers the cluster runs. Optional — skip it, and
@@ -4747,7 +4765,7 @@ function Wizard() {
 
           {currentStep === "install" && (
             <div className="pc-stepflow__card">
-              <p className="meta pc-stepflow__meta"># step 8 of 8</p>
+              <p className="meta pc-stepflow__meta"># step 8 of 9</p>
               <h2 className="h2 pc-stepflow__title">install</h2>
               <p className="body pc-stepflow__intro">
                 That&apos;s the whole setup. Everything a node needs to install
@@ -4765,6 +4783,37 @@ function Wizard() {
 
               <div className="pc-stepflow__nav">
                 <button type="button" className="pc-btn" onClick={() => setCurrentStep("software")}>
+                  <span className="pc-btn__bracket">[</span>
+                  back
+                  <span className="pc-btn__bracket">]</span>
+                </button>
+                <button type="button" className="pc-btn pc-btn--primary" onClick={() => tryNext("discover")}>
+                  <span className="pc-btn__bracket">[</span>
+                  installed — next
+                  <span className="pc-btn__bracket">]</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {currentStep === "discover" && (
+            <div className="pc-stepflow__card">
+              <p className="meta pc-stepflow__meta"># step 9 of 9</p>
+              <h2 className="h2 pc-stepflow__title">discover</h2>
+              <p className="body pc-stepflow__intro">
+                The machines say what they actually are. Steps 2–4 named roles,
+                speeds and sizes; each installed node now reports its real nics
+                and disks — macs, serials, stable disk names — so the two can be
+                bound without anyone typing a device name.
+              </p>
+
+              <div className="pc-stepflow__fields">
+                {blocking.length > 0 && <ProblemList problems={blocking} step={currentStep} />}
+                <DiscoverPanel state={snapshot} onDiscoverChange={setDiscover} />
+              </div>
+
+              <div className="pc-stepflow__nav">
+                <button type="button" className="pc-btn" onClick={() => setCurrentStep("install")}>
                   <span className="pc-btn__bracket">[</span>
                   back
                   <span className="pc-btn__bracket">]</span>

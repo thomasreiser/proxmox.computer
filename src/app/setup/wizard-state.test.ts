@@ -56,6 +56,7 @@ function persisted(overrides: Partial<PersistedState> = {}): PersistedState {
     software: defaultSoftwarePlan(),
     identicalStorage: false,
     install: { bootDisk: "", bootDisks: [] },
+    discover: { reports: [] },
     ...overrides,
   };
 }
@@ -261,7 +262,7 @@ describe("isPersistedState", () => {
   });
 
   it("accepts every step this build can reopen on", () => {
-    for (const step of ["location", "hardware", "network", "storage", "backups", "access", "software", "install"] as const) {
+    for (const step of ["location", "hardware", "network", "storage", "backups", "access", "software", "install", "discover"] as const) {
       expect(isPersistedState(persisted({ currentStep: step }))).toBe(true);
     }
   });
@@ -276,6 +277,7 @@ describe("isPersistedState", () => {
     ["location", { country: "at", keyboard: "de" }],
     ["access", undefined],
     ["access", { ...accessPlan(), rootPasswords: "hunter2" }],
+    ["access", { ...accessPlan(), alertEmail: undefined }],
     ["access", { ...accessPlan(), oidc: { ...accessPlan().oidc, usernameClaim: "nickname" } }],
     ["dns", undefined],
     ["dns", 53],
@@ -291,6 +293,9 @@ describe("isPersistedState", () => {
     ["nodes", {}],
     ["identicalStorage", "yes"],
     ["storage", null],
+    ["discover", undefined],
+    ["discover", { reports: "{}" }],
+    ["discover", { reports: [{ hostname: "pve01" }] }],
   ])("rejects a bad %s", (key, value) => {
     expect(isPersistedState({ ...persisted(), [key]: value })).toBe(false);
   });

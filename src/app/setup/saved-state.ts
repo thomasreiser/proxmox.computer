@@ -8,6 +8,7 @@
 
 import { defaultAccessPlan } from "./access";
 import { defaultBackupPlan } from "./backups";
+import { defaultDiscoverPlan } from "./discover";
 import { defaultInstallPlan } from "./boot-disk";
 import { defaultNode, defaultNodeNetwork, defaultStoragePlan, deriveGateway } from "./derive";
 import { defaultLocation } from "./location";
@@ -50,6 +51,7 @@ export function freshState(): PersistedState {
     access: defaultAccessPlan(),
     software: defaultSoftwarePlan(),
     install: defaultInstallPlan(),
+    discover: defaultDiscoverPlan(),
   };
 }
 
@@ -96,6 +98,7 @@ export function startOverFrom(saved: PersistedState, from: SavedStepId): Persist
     access: keep("access") ? saved.access : fresh.access,
     software: keep("software") ? saved.software : fresh.software,
     install: keep("install") ? saved.install : fresh.install,
+    discover: keep("discover") ? saved.discover : fresh.discover,
   };
 }
 

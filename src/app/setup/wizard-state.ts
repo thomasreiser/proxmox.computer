@@ -12,7 +12,7 @@ export const MAX_NICS_PER_NODE = 8;
 export type CpuVendor = "intel" | "amd";
 export type DiskType = "nvme" | "ssd" | "hdd";
 export type NicSpeed = "1gbe" | "2.5gbe" | "10gbe" | "25gbe" | "other";
-export type WizardStepId = "location" | "hardware" | "network" | "storage" | "backups" | "access" | "software" | "install";
+export type WizardStepId = "location" | "hardware" | "network" | "storage" | "backups" | "access" | "software" | "install" | "discover";
 
 // The physical connector — what the switch port has to match. Speed alone
 // doesn't settle it: 10 gbe is either sfp+ or rj45 (10gbase-t), which need
@@ -449,9 +449,10 @@ import type { LocationPlan } from "./location";
 import type { SoftwarePlan } from "./software";
 export { STORAGE_KEY } from "./vault";
 
-// the steps whose answers are saved — every one, step 8's boot disks included
+// the steps whose answers are saved — every one, step 8's boot disks and
+// step 9's reports included
 export type SavedStepId = WizardStepId;
-export const SAVED_STEPS: SavedStepId[] = ["location", "hardware", "network", "storage", "backups", "access", "software", "install"];
+export const SAVED_STEPS: SavedStepId[] = ["location", "hardware", "network", "storage", "backups", "access", "software", "install", "discover"];
 
 // One version per step. Bump a step's whenever the shape of what it saves
 // changes (see STEP_SECTIONS for which fields those are). A save is kept up
@@ -464,9 +465,10 @@ export const STEP_VERSIONS: Record<SavedStepId, number> = {
   network: 1,
   storage: 1,
   backups: 1,
-  access: 1,
+  access: 2,
   software: 1,
   install: 1,
+  discover: 1,
 };
 
 // The layout of the save itself: which fields belong to which step, and
@@ -497,6 +499,8 @@ export interface AccessPlan {
   sshKeys: string;
   // ssh takes keys only; the web ui and console still take the password
   disablePasswordSsh: boolean;
+  // where proxmox mails root's alerts — the answer files' mailto
+  alertEmail: string;
   // per node, by index — secrets. read past the end as "" (see rootPasswordFor)
   rootPasswords: string[];
   oidc: OidcPlan;
@@ -510,6 +514,13 @@ export interface InstallPlan {
   bootDisk: string;
   // per node, by index, otherwise — read past the end as ""
   bootDisks: string[];
+}
+
+// Step 9: what each installed node reported about itself — the discover
+// command's output as pasted, per node by index, read past the end as ""
+// (see discover.ts). Kept as pasted, so a better reader reads it afresh.
+export interface DiscoverPlan {
+  reports: string[];
 }
 
 export interface PersistedState {
@@ -540,6 +551,7 @@ export interface PersistedState {
   access: AccessPlan;
   software: SoftwarePlan;
   install: InstallPlan;
+  discover: DiscoverPlan;
 }
 
 function isSoftwarePlan(value: unknown): value is SoftwarePlan {
@@ -581,7 +593,7 @@ function isSoftwarePlan(value: unknown): value is SoftwarePlan {
 function isAccessPlan(value: unknown): value is AccessPlan {
   if (!value || typeof value !== "object") return false;
   const a = value as Record<string, unknown>;
-  if (typeof a.sshKeys !== "string" || typeof a.disablePasswordSsh !== "boolean") return false;
+  if (typeof a.sshKeys !== "string" || typeof a.alertEmail !== "string" || typeof a.disablePasswordSsh !== "boolean") return false;
   if (!Array.isArray(a.rootPasswords) || !a.rootPasswords.every((p) => typeof p === "string")) return false;
   if (!a.oidc || typeof a.oidc !== "object") return false;
   const o = a.oidc as Record<string, unknown>;
@@ -597,7 +609,7 @@ function isAccessPlan(value: unknown): value is AccessPlan {
 //   network  — hostnameSuffix, globalCidr, gateway, dns, homelabVlan,
 //              identicalNetwork, every node's network
 //   storage  — clusterStorage, storage, identicalStorage, every disk's role
-//   backups, access, software, install — their own plan
+//   backups, access, software, install, discover — their own plan
 //
 // Each check is deliberately not exhaustive — every individual field getting
 // checked would make it as brittle as the state it's guarding. The step
@@ -664,6 +676,9 @@ export const STEP_SECTIONS: Record<SavedStepId, (v: Loose) => boolean> = {
     typeof v.install.bootDisk === "string" &&
     Array.isArray(v.install.bootDisks) &&
     v.install.bootDisks.every((d) => typeof d === "string"),
+
+  discover: (v) =>
+    isObject(v.discover) && Array.isArray(v.discover.reports) && v.discover.reports.every((r) => typeof r === "string"),
 };
 
 const ALL_STEPS: WizardStepId[] = SAVED_STEPS;

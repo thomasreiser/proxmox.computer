@@ -10,7 +10,7 @@ import userEvent from "@testing-library/user-event";
 import Setup from "./page";
 import { STEP_VERSIONS, STORAGE_KEY, type PersistedState } from "./wizard-state";
 import { loadPersistedState, savePersistedState } from "./saved-state";
-import { ED25519_KEY, RSA_KEY, accessPlan, backupPlan, cluster, disks, installPlan, persistedState } from "./test-fixtures";
+import { ED25519_KEY, RSA_KEY, accessPlan, backupPlan, cluster, discoveryOutput, disks, installPlan, lsblkDisk, persistedState } from "./test-fixtures";
 import { defaultAccessPlan } from "./access";
 import { countryFor, keyboardFor, timezoneOptions } from "./location";
 import { lock, unlockStored } from "./vault";
@@ -22,6 +22,7 @@ import {
   renderAtHardwareStep,
   renderAtNetworkStep,
   renderAtStorageStep,
+  reopenWithSave,
   renderAtBackupsStep,
   addSpareDisk,
   addTwoSpareDisks,
@@ -38,7 +39,7 @@ describe("step 1 — location", () => {
   it("opens a new setup on location, guessed from the browser", async () => {
     render(<Setup />);
     expect(await screen.findByRole("heading", { name: "location" })).toBeInTheDocument();
-    expect(screen.getByText("# step 1 of 8")).toBeInTheDocument();
+    expect(screen.getByText("# step 1 of 9")).toBeInTheDocument();
     expect(screen.getByLabelText(/^country/i)).toHaveValue(countryFor(navigator.language));
     expect(screen.getByLabelText(/^keyboard/i)).toHaveValue(keyboardFor(navigator.language));
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -92,7 +93,7 @@ describe("step 2 — hardware", () => {
 
   it("opens on the hardware step", () => {
     expect(screen.getByRole("heading", { name: "hardware" })).toBeInTheDocument();
-    expect(screen.getByText("# step 2 of 8")).toBeInTheDocument();
+    expect(screen.getByText("# step 2 of 9")).toBeInTheDocument();
   });
 
   it("starts as a single standalone node", async () => {
@@ -294,7 +295,7 @@ describe("persistence", () => {
 describe("step 3 — network", () => {
   it("restores at the network step after the preview hands off", async () => {
     await renderAtNetworkStep();
-    expect(screen.getByText("# step 3 of 8")).toBeInTheDocument();
+    expect(screen.getByText("# step 3 of 9")).toBeInTheDocument();
   });
 
   it("derives a gateway and per-node addresses from the homelab subnet", async () => {
@@ -505,13 +506,10 @@ describe("ceph and zfs together", () => {
     await renderAtStorageStep({
       nodeCount: "3",
       onHardware: addTwoSpareDisks,
-      onNetwork: async (user) => {
-        await chooseClusterStorage(user, { ceph: true, zfs: false });
-        await waitForSave((s) => !s.clusterStorage.zfs);
-        const state = (await saved()) as PersistedState;
-        for (const n of state.nodes) n.additionalDisks[1].role = "zfs";
-        await savePersistedState(state);
-      },
+      onNetwork: (user) => chooseClusterStorage(user, { ceph: true, zfs: false }),
+    });
+    await reopenWithSave((state) => {
+      for (const n of state.nodes) n.additionalDisks[1].role = "zfs";
     });
     // zfs is off, so the disk shows in ceph — but the choice is kept
     expect(screen.queryByRole("radio", { name: /^zfs pool member/ })).not.toBeInTheDocument();
@@ -554,7 +552,7 @@ describe("step 4 — storage", () => {
 
   it("restores at the storage step after the preview hands off", async () => {
     await renderAtStorageStep({ nodeCount: "3", onHardware: addSpareDisk });
-    expect(screen.getByText("# step 4 of 8")).toBeInTheDocument();
+    expect(screen.getByText("# step 4 of 9")).toBeInTheDocument();
   });
 
   // step 1 declared the disks; step 3 is where they get a job.
@@ -590,12 +588,10 @@ describe("step 4 — storage", () => {
     await renderAtStorageStep({
       nodeCount: "3",
       onHardware: addSpareDisk,
-      onNetwork: async () => {
-        // simulate a save from when the node had a choice
-        const state = (await saved()) as PersistedState;
-        for (const n of state.nodes) n.additionalDisks[0].role = "local";
-        await savePersistedState(state);
-      },
+    });
+    // simulate a save from when the node had a choice
+    await reopenWithSave((state) => {
+      for (const n of state.nodes) n.additionalDisks[0].role = "local";
     });
     for (const radio of screen.getAllByRole("radio", { name: /^ceph osd/ })) expect(radio).toBeChecked();
     expect((await saved())?.nodes.every((n) => n.additionalDisks[0].role === "local")).toBe(true);
@@ -748,15 +744,10 @@ describe("step 4 — storage", () => {
     await renderAtStorageStep({
       nodeCount: "3",
       onHardware: addTwoSpareDisks,
-      onNetwork: async (user) => {
-        await chooseZfs(user);
-        // let the zfs choice's own autosave land first, or this edit would
-        // be written over a state that still says ceph
-        await waitForSave((s) => s.clusterStorage.zfs && !s.clusterStorage.ceph);
-        const state = (await saved()) as PersistedState;
-        state.storage.zfs = { ...state.storage.zfs, raidLevel: "raidz2" };
-        await savePersistedState(state);
-      },
+      onNetwork: chooseZfs,
+    });
+    await reopenWithSave((state) => {
+      state.storage.zfs = { ...state.storage.zfs, raidLevel: "raidz2" };
     });
     expect(screen.getByRole("radio", { name: /^mirror/ })).toBeChecked();
     expect((await saved())?.storage.zfs.raidLevel).toBe("raidz2");
@@ -982,7 +973,7 @@ describe("step 6 — access", () => {
 
   it("asks for a key and a root password per node, with password ssh off", async () => {
     await renderStep5();
-    expect(screen.getByText("# step 6 of 8")).toBeInTheDocument();
+    expect(screen.getByText("# step 6 of 9")).toBeInTheDocument();
     expect(keysField()).toHaveValue("");
     expect(passwordFields().map((f) => f.id)).toEqual(["rootpw-0", "rootpw-1", "rootpw-2"]);
     expect(screen.getByLabelText(/^root password — pve02/i)).toHaveAttribute("type", "password");
@@ -1000,7 +991,28 @@ describe("step 6 — access", () => {
 
     await user.click(keysField());
     await user.paste(ED25519_KEY);
+    await user.type(screen.getByLabelText(/^alert email/i), "ops@example.com");
     for (const button of screen.getAllByRole("button", { name: /^generate$/i })) await user.click(button);
+    await user.click(screen.getByRole("button", { name: /preview/i }));
+    expect(router.push).toHaveBeenCalledWith("/setup/preview/access");
+  });
+
+  // the answer files' mailto — root@<domain> would reach no inbox
+  it("asks where proxmox mails its alerts, and won't preview without one", async () => {
+    const user = await renderStep5(accessPlan({ alertEmail: "" }));
+    const field = screen.getByLabelText(/^alert email/i);
+    expect(field).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: /preview/i }));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/alert email/i);
+
+    const box = field.closest(".pc-field") as HTMLElement;
+    await user.type(field, "ops@localhost");
+    expect(within(box).getByText("an address like you@example.com")).toBeInTheDocument();
+    await user.clear(field);
+    await user.type(field, "ops@example.com");
+    expect(within(box).queryByText("an address like you@example.com")).not.toBeInTheDocument();
+    await waitForSave((s) => s.access.alertEmail === "ops@example.com");
     await user.click(screen.getByRole("button", { name: /preview/i }));
     expect(router.push).toHaveBeenCalledWith("/setup/preview/access");
   });
@@ -1194,7 +1206,7 @@ describe("step 7 — software", () => {
   // optional: nothing to add, nothing to preview
   it("can be skipped straight to the install", async () => {
     const user = await renderStep7();
-    expect(screen.getByText("# step 7 of 8")).toBeInTheDocument();
+    expect(screen.getByText("# step 7 of 9")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /preview/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^\[?\s*skip/i }));
     expect(await screen.findByRole("heading", { name: "install" })).toBeInTheDocument();
@@ -1509,7 +1521,7 @@ describe("step 8 — install", () => {
 
   it("offers each node's answer file, with its hash and the keys", async () => {
     await renderStep8({ hostnameSuffix: "lab.lan" });
-    expect(screen.getByText("# step 8 of 8")).toBeInTheDocument();
+    expect(screen.getByText("# step 8 of 9")).toBeInTheDocument();
     const links = await screen.findAllByRole("link", { name: /^\[\s*answer-.*\.toml\s*\]$/ }, { timeout: 5000 });
     expect(links.map((l) => l.getAttribute("download"))).toEqual(["answer-pve01.toml", "answer-pve02.toml", "answer-pve03.toml"]);
     const href = links[1].getAttribute("href") ?? "";
@@ -1663,5 +1675,133 @@ describe("step 8 — install", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /^\[?\s*back/i }));
     expect(await screen.findByRole("heading", { name: "software" })).toBeInTheDocument();
+  });
+  it("moves on to discover once the nodes are installed", async () => {
+    await renderStep8();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^\[?\s*installed — next/i }));
+    expect(await screen.findByRole("heading", { name: "discover" })).toBeInTheDocument();
+    await waitForSave((s) => s.currentStep === "discover");
+  });
+
+  it("won't move on to discover while a boot disk name is wrong", async () => {
+    await renderStep8({ install: installPlan({ bootDisks: ["/dev/sda", "", ""] }) });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^\[?\s*installed — next/i }));
+    expect(screen.getByRole("heading", { name: "install" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "discover" })).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/boot disk/);
+  });
+});
+
+describe("step 9 — discover", () => {
+  // cluster(3) nodes are shaped like discoveryOutput()'s machine: two 1 gbe
+  // nics, a 500 gb nvme boot disk and a 1 tb ssd
+  async function renderStep9(overrides: Partial<PersistedState> = {}) {
+    await savePersistedState(
+      persistedState({ currentStep: "discover", nodes: cluster(3, { ramGb: "64", bootDiskSizeGb: "500" }), ...overrides }),
+    );
+    render(<Setup />);
+    await screen.findByRole("heading", { name: "discover" });
+    return userEvent.setup();
+  }
+  const reportField = (host: string) => screen.getByLabelText(new RegExp(`^report — ${host.replace(".", "\\.")}`));
+
+  it("is the last step, and gives the one command to run on every node", async () => {
+    await renderStep9();
+    expect(screen.getByText("# step 9 of 9")).toBeInTheDocument();
+    const labels = Array.from(document.querySelectorAll(".pc-step__label")).map((el) => el.textContent);
+    expect(labels.at(-1)).toBe("discover");
+    expect(screen.getByText(/^printf '\{"discover":1,/)).toBeInTheDocument();
+    const logins = within(screen.getByRole("list", { name: "where to log in" })).getAllByRole("listitem");
+    expect(logins.map((li) => li.textContent)).toEqual([
+      "ssh root@10.0.0.11 · https://10.0.0.11:8006",
+      "ssh root@10.0.0.12 · https://10.0.0.12:8006",
+      "ssh root@10.0.0.13 · https://10.0.0.13:8006",
+    ]);
+    // a box per node, none filled yet — and nothing to fix
+    expect(screen.getAllByLabelText(/^report — /)).toHaveLength(3);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("reads a pasted report back as the node's nics and disks, and saves it", async () => {
+    const user = await renderStep9({ install: installPlan({ bootDisks: ["nvme0n1", "", ""] }) });
+    await user.click(reportField("pve01.lab.lan"));
+    await user.paste(discoveryOutput());
+
+    const nicRows = within(screen.getByRole("table", { name: "nics of pve01.lab.lan" })).getAllByRole("row");
+    expect(nicRows.map((r) => r.textContent)).toEqual([
+      "nicmacspeedlink",
+      "enp1s0aa:bb:cc:00:01:011 gbeup",
+      "enp2s0aa:bb:cc:00:01:021 gbeup",
+    ]);
+    const diskRows = within(screen.getByRole("table", { name: "disks of pve01.lab.lan" })).getAllByRole("row");
+    expect(diskRows).toHaveLength(3);
+    // step 8's boot disk is marked as such
+    expect(diskRows[1]).toHaveTextContent(/^nvme0n1 \(boot\)500 gbnvmeSamsung SSD 980 500GBS64DNF0R500001\/dev\/disk\/by-id\/nvme-/);
+    expect(diskRows[2]).toHaveTextContent(/^sda1000 gbssd/);
+    // the machine is what steps 2 and 8 declared: nothing to say
+    expect(screen.queryByText(/step 2 declares/)).not.toBeInTheDocument();
+    // the other nodes have nothing yet
+    expect(screen.queryByRole("table", { name: "nics of pve02.lab.lan" })).not.toBeInTheDocument();
+
+    await waitForSave((s) => s.discover.reports[0]?.startsWith("{") === true);
+    expect((await saved())?.discover.reports).toEqual([discoveryOutput(), "", ""]);
+  });
+
+  it("refuses another node's report, under the field and in the list of what's wrong", async () => {
+    const user = await renderStep9();
+    await user.click(reportField("pve02.lab.lan"));
+    await user.paste(discoveryOutput({ hostname: "pve01" }));
+    const field = reportField("pve02.lab.lan").closest(".pc-field") as HTMLElement;
+    expect(field).toHaveTextContent(/this report is from pve01, not pve02 — paste it under the node it came from/);
+    expect(within(field).queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/node 02 — pve02.*report.*this report is from pve01/);
+  });
+
+  it("refuses something that isn't the command's output", async () => {
+    const user = await renderStep9();
+    await user.click(reportField("pve01.lab.lan"));
+    await user.paste("NAME SIZE\nnvme0n1 477G");
+    expect(reportField("pve01.lab.lan").closest(".pc-field")).toHaveTextContent(/not what the discover command prints/);
+  });
+
+  it("says where the machine doesn't fit what steps 2 and 8 declared", async () => {
+    const user = await renderStep9({ install: installPlan({ bootDisks: ["sdb", "", ""] }) });
+    await user.click(reportField("pve01.lab.lan"));
+    await user.paste(
+      discoveryOutput({
+        nics: [{ name: "enp1s0", mac: "aa:bb:cc:00:01:01", link: false }],
+        disks: [lsblkDisk({ name: "nvme0n1", tran: "nvme" }), lsblkDisk({ "id-link": null })],
+      }),
+    );
+    expect(screen.getByText(/^step 2 declares 2 nics, but pve01 reports 1/)).toBeInTheDocument();
+    expect(screen.getByText(/^enp1s0 has no link/)).toBeInTheDocument();
+    expect(screen.getByText(/^sda has no \/dev\/disk\/by-id name/)).toBeInTheDocument();
+    expect(screen.getByText("step 8 names sdb as the boot disk, but pve01 reports no disk by that name")).toBeInTheDocument();
+    // advice only: nothing blocks
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("restores the reports it saved", async () => {
+    await renderStep9({ discover: { reports: ["", "", discoveryOutput({ hostname: "pve03" })] } });
+    expect(reportField("pve03.lab.lan")).toHaveValue(discoveryOutput({ hostname: "pve03" }));
+    expect(screen.getByRole("table", { name: "nics of pve03.lab.lan" })).toBeInTheDocument();
+  });
+
+  it("forgets a removed node's report", async () => {
+    await savePersistedState(
+      persistedState({ currentStep: "discover", nodes: cluster(2), nodeCount: "2", discover: { reports: [discoveryOutput(), discoveryOutput({ hostname: "pve02" }), "stale"] } }),
+    );
+    render(<Setup />);
+    await screen.findByRole("heading", { name: "discover" });
+    expect(screen.getAllByLabelText(/^report — /)).toHaveLength(2);
+    await waitForSave((s) => s.discover.reports.length === 2);
+  });
+
+  it("goes back to install", async () => {
+    const user = await renderStep9();
+    await user.click(screen.getByRole("button", { name: /^\[?\s*back/i }));
+    expect(await screen.findByRole("heading", { name: "install" })).toBeInTheDocument();
   });
 });

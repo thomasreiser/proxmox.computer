@@ -179,7 +179,7 @@ function HardwarePreviewPage() {
         {hydrated && (
           <div className="mx-auto flex max-w-6xl flex-col" style={{ gap: "var(--space-5)" }}>
             <div>
-              <p className="meta pc-stepflow__meta"># step 2 of 8 — preview</p>
+              <p className="meta pc-stepflow__meta"># step 2 of 9 — preview</p>
               <h2 className="h2 pc-stepflow__title">hardware</h2>
               <p className="body pc-stepflow__intro">
                 Every node you described, drawn to scale. Check the disks and nics

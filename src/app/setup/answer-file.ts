@@ -49,13 +49,21 @@ export interface AnswerContext {
   hostnameSuffix: string;
   gateway: string;
   dns: string;
+  // step 6: where proxmox mails root's alerts — "" falls back to root@<domain>
+  alertEmail: string;
   // step 1: the keyboard, country and timezone the installer asks first
   location: LocationPlan;
 }
 
 /** everything a node's file needs from the setup beyond the node itself */
 export function answerContext(state: PersistedState): AnswerContext {
-  return { hostnameSuffix: state.hostnameSuffix, gateway: state.gateway, dns: state.dns, location: state.location };
+  return {
+    hostnameSuffix: state.hostnameSuffix,
+    gateway: state.gateway,
+    dns: state.dns,
+    alertEmail: state.access.alertEmail,
+    location: state.location,
+  };
 }
 
 /** the node's fqdn — label plus the cluster's domain */
@@ -161,7 +169,6 @@ export interface AnswerExtras {
 
 export function buildAnswerToml(node: NodeInfo, ctx: AnswerContext, extras: AnswerExtras): string {
   const fqdn = nodeFqdn(node, ctx.hostnameSuffix);
-  const mailDomain = ctx.hostnameSuffix || "localhost";
   const bootSize = node.bootDiskSizeGb ? `${node.bootDiskSizeGb} gb` : "size not set";
   const mgmtIsBond = node.network.managementInterfaceId.startsWith("bond-");
 
@@ -180,8 +187,12 @@ export function buildAnswerToml(node: NodeInfo, ctx: AnswerContext, extras: Answ
     `country = ${tomlString(ctx.location.country)}`,
     `timezone = ${tomlString(ctx.location.timezone || "UTC")}`,
     `fqdn = ${tomlString(fqdn)}`,
-    "# where proxmox sends alerts — change it to an address you actually read",
-    `mailto = ${tomlString(`root@${mailDomain}`)}`,
+    ...(ctx.alertEmail
+      ? ["# where proxmox mails alerts — from step 6", `mailto = ${tomlString(ctx.alertEmail)}`]
+      : [
+          "# where proxmox mails alerts — none was set in step 6. change it to an address you actually read",
+          `mailto = ${tomlString(`root@${ctx.hostnameSuffix || "localhost"}`)}`,
+        ]),
     ...(extras.passwordHash
       ? [
           "# the root password from step 6, as a sha-512-crypt hash — never the password itself",

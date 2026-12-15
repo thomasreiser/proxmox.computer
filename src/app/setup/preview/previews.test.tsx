@@ -98,7 +98,7 @@ describe("hardware preview", () => {
   it("draws a card per node and totals the cluster", async () => {
     await save(persistedState({ currentStep: "hardware", nodes: cluster(3, { additionalDisks: disks(1000) }) }));
     render(<HardwarePreview />);
-    expect(await screen.findByText("# step 2 of 8 — preview")).toBeInTheDocument();
+    expect(await screen.findByText("# step 2 of 9 — preview")).toBeInTheDocument();
     await drawn();
     expect(summaryValue(/^nodes$/i)).toBe("3");
     for (const name of ["pve01", "pve02", "pve03"]) expect(screen.getByText(name)).toBeInTheDocument();
@@ -109,7 +109,7 @@ describe("hardware preview", () => {
   it("draws every node of a cluster bigger than one row", async () => {
     await save(persistedState({ currentStep: "hardware", nodeCount: "6", nodes: cluster(6) }));
     render(<HardwarePreview />);
-    await screen.findByText("# step 2 of 8 — preview");
+    await screen.findByText("# step 2 of 9 — preview");
     await drawn();
     expect(document.querySelectorAll(".pc-nodecard")).toHaveLength(6);
     expect(document.querySelector(".react-flow__minimap")).toBeNull();
@@ -143,7 +143,7 @@ describe("network preview", () => {
   it("counts nodes and physical links", async () => {
     await save(persistedState({ currentStep: "network", nodes: cephCluster() }));
     render(<NetworkPreview />);
-    expect(await screen.findByText("# step 3 of 8 — preview")).toBeInTheDocument();
+    expect(await screen.findByText("# step 3 of 9 — preview")).toBeInTheDocument();
     await drawn();
     expect(summaryValue(/^nodes$/i)).toBe("3");
     expect(summaryValue(/^physical links$/i)).toBe("6");
@@ -160,7 +160,7 @@ describe("network preview", () => {
     });
     await save(persistedState({ currentStep: "network", nodes }));
     render(<NetworkPreview />);
-    await screen.findByText("# step 3 of 8 — preview");
+    await screen.findByText("# step 3 of 9 — preview");
     await drawn();
     expect(summaryValue(/^bonds$/i)).toBe("2");
   });
@@ -187,7 +187,7 @@ describe("network preview", () => {
   it("asks for no lag when no bond needs one", async () => {
     await save(persistedState({ currentStep: "network" }));
     render(<NetworkPreview />);
-    await screen.findByText("# step 3 of 8 — preview");
+    await screen.findByText("# step 3 of 9 — preview");
     await drawn();
     expect(screen.queryByText(/a lag on the switch/i)).not.toBeInTheDocument();
     expect(document.querySelector(".pc-switch__portlag")).toBeNull();
@@ -198,7 +198,7 @@ describe("network preview", () => {
   it("counts the ceph links and says they belong on one switch", async () => {
     await save(persistedState({ currentStep: "network", nodes: cephCluster() }));
     render(<NetworkPreview />);
-    await screen.findByText("# step 3 of 8 — preview");
+    await screen.findByText("# step 3 of 9 — preview");
     await drawn();
     expect(summaryValue(/^ceph links$/i)).toBe("3");
     expect(screen.getByText(/all 3 ceph links belong on the same physical switch/i)).toBeInTheDocument();
@@ -208,7 +208,7 @@ describe("network preview", () => {
   it("says nothing about ceph placement when no link carries ceph", async () => {
     await save(persistedState({ currentStep: "network", clusterStorage: { ceph: false, zfs: false } }));
     render(<NetworkPreview />);
-    await screen.findByText("# step 3 of 8 — preview");
+    await screen.findByText("# step 3 of 9 — preview");
     await drawn();
     expect(summaryValue(/^ceph links$/i)).toBe("—");
     expect(screen.queryByText(/belong on the same physical switch/i)).not.toBeInTheDocument();
@@ -217,7 +217,7 @@ describe("network preview", () => {
   it("shows the cluster-wide addressing", async () => {
     await save(persistedState({ currentStep: "network" }));
     render(<NetworkPreview />);
-    await screen.findByText("# step 3 of 8 — preview");
+    await screen.findByText("# step 3 of 9 — preview");
     await drawn();
     expect(summaryValue(/^gateway$/i)).toBe("10.0.10.1");
     expect(summaryValue(/^domain$/i)).toBe("lab.lan");
@@ -240,7 +240,7 @@ describe("network preview", () => {
     });
     await save(persistedState({ currentStep: "network", nodes, homelabVlan: "5", clusterStorage: { ceph: false, zfs: false } }));
     render(<NetworkPreview />);
-    await screen.findByText("# step 3 of 8 — preview");
+    await screen.findByText("# step 3 of 9 — preview");
     await drawn();
     const ports = [...document.querySelectorAll(".pc-switch__portbox")];
     const read = (sel: string) => ports.map((p) => p.querySelector(sel)?.textContent);
@@ -258,7 +258,7 @@ describe("network preview", () => {
     });
     await save(persistedState({ currentStep: "network", nodes, clusterStorage: { ceph: false, zfs: false } }));
     render(<NetworkPreview />);
-    await screen.findByText("# step 3 of 8 — preview");
+    await screen.findByText("# step 3 of 9 — preview");
     await drawn();
     const vlan = document.querySelector(".pc-switch__portvlan") as HTMLElement;
     expect(vlan).toHaveTextContent("u t?");
@@ -268,7 +268,7 @@ describe("network preview", () => {
   it("shows the dns server beside the gateway", async () => {
     await save(persistedState({ currentStep: "network", dns: "10.0.10.53" }));
     render(<NetworkPreview />);
-    await screen.findByText("# step 3 of 8 — preview");
+    await screen.findByText("# step 3 of 9 — preview");
     await drawn();
     expect(summaryValue(/^dns server$/i)).toBe("10.0.10.53");
   });
@@ -276,7 +276,7 @@ describe("network preview", () => {
   it("marks a ceph link as having no bridge", async () => {
     await save(persistedState({ currentStep: "network", nodes: cephCluster() }));
     render(<NetworkPreview />);
-    await screen.findByText("# step 3 of 8 — preview");
+    await screen.findByText("# step 3 of 9 — preview");
     await drawn();
     expect(document.querySelectorAll(".pc-netcard__nobridge")).toHaveLength(3);
   });
@@ -303,7 +303,7 @@ describe("storage preview", () => {
   it("draws every node's disks and the pool they feed", async () => {
     await save(persistedState({ nodes: cephCluster() }));
     render(<StoragePreview />);
-    expect(await screen.findByText("# step 4 of 8 — preview")).toBeInTheDocument();
+    expect(await screen.findByText("# step 4 of 9 — preview")).toBeInTheDocument();
     await drawn();
     expect(summaryValue(/^osds$/i)).toBe("3");
     expect(summaryValue(/^ceph usable$/i)).toBe("1.0 tb");
@@ -315,7 +315,7 @@ describe("storage preview", () => {
   it("shows each node's ceph link speed", async () => {
     await save(persistedState({ nodes: cephCluster("10gbe") }));
     render(<StoragePreview />);
-    await screen.findByText("# step 4 of 8 — preview");
+    await screen.findByText("# step 4 of 9 — preview");
     await drawn();
     expect(screen.getAllByText("ceph link")).toHaveLength(3);
     expect(screen.getAllByText("10 gbe")).toHaveLength(3);
@@ -324,7 +324,7 @@ describe("storage preview", () => {
   it("flags a ceph link below 10 gbe", async () => {
     await save(persistedState({ nodes: cephCluster("1gbe") }));
     render(<StoragePreview />);
-    await screen.findByText("# step 4 of 8 — preview");
+    await screen.findByText("# step 4 of 9 — preview");
     await drawn();
     const slow = screen.getAllByText(/1 gbe/).filter((el) => el.classList.contains("pc-storcard__linkval"));
     expect(slow).toHaveLength(3);
@@ -340,7 +340,7 @@ describe("storage preview", () => {
     state.storage.ceph = { ...state.storage.ceph, replicas: "3", minReplicas: "3" };
     await save(state);
     render(<StoragePreview />);
-    await screen.findByText("# step 4 of 8 — preview");
+    await screen.findByText("# step 4 of 9 — preview");
     await drawn();
     expect(screen.getByText("2× (min 2)")).toBeInTheDocument();
   });
@@ -351,7 +351,7 @@ describe("storage preview", () => {
     nodes[2].additionalDisks = disks({ role: "unused" }, { role: "unused" });
     await save(persistedState({ nodes }));
     render(<StoragePreview />);
-    await screen.findByText("# step 4 of 8 — preview");
+    await screen.findByText("# step 4 of 9 — preview");
     await drawn();
     expect(screen.getByText(/only 2 of 3 nodes contribute a disk/i)).toBeInTheDocument();
   });
@@ -359,7 +359,7 @@ describe("storage preview", () => {
   it("describes the replicated zfs pool under zfs", async () => {
     await save(persistedState({ clusterStorage: { ceph: false, zfs: true }, nodes: cluster(3, { additionalDisks: disks(1000, 1000) }) }));
     render(<StoragePreview />);
-    await screen.findByText("# step 4 of 8 — preview");
+    await screen.findByText("# step 4 of 9 — preview");
     await drawn();
     expect(screen.getByText("zfs + replication")).toBeInTheDocument();
     expect(screen.getByText("mirror per node")).toBeInTheDocument();
@@ -375,7 +375,7 @@ describe("storage preview", () => {
     }));
     await save(persistedState({ nodes, clusterStorage: { ceph: true, zfs: true } }));
     render(<StoragePreview />);
-    await screen.findByText("# step 4 of 8 — preview");
+    await screen.findByText("# step 4 of 9 — preview");
     await drawn();
     const pools = [...document.querySelectorAll(".pc-pool")];
     expect(pools).toHaveLength(2);
@@ -392,7 +392,7 @@ describe("storage preview", () => {
   it("draws no pool and says why without cluster storage", async () => {
     await save(persistedState({ clusterStorage: { ceph: false, zfs: false } }));
     render(<StoragePreview />);
-    await screen.findByText("# step 4 of 8 — preview");
+    await screen.findByText("# step 4 of 9 — preview");
     await drawn();
     expect(document.querySelector(".pc-pool")).toBeNull();
     expect(screen.getByText(/no shared pool — every node is an island/i)).toBeInTheDocument();
@@ -402,7 +402,7 @@ describe("storage preview", () => {
   it("shows the local pool only when a disk is marked local", async () => {
     await save(persistedState({ nodes: cephCluster() }));
     const { unmount } = render(<StoragePreview />);
-    await screen.findByText("# step 4 of 8 — preview");
+    await screen.findByText("# step 4 of 9 — preview");
     await drawn();
     expect(screen.queryByText(/local-zfs/)).not.toBeInTheDocument();
     unmount();
@@ -410,7 +410,7 @@ describe("storage preview", () => {
     const nodes = cluster(3, { additionalDisks: disks(1000, { role: "local" }) });
     await save(persistedState({ nodes }));
     render(<StoragePreview />);
-    await screen.findByText("# step 4 of 8 — preview");
+    await screen.findByText("# step 4 of 9 — preview");
     await drawn();
     expect(screen.getByText(/local-zfs \(zfs\)/)).toBeInTheDocument();
     expect(summaryValue(/^local disks$/i)).toBe("3");
@@ -440,7 +440,7 @@ describe("backups preview", () => {
   it("cables every node to the backup server", async () => {
     await save(persistedState({ currentStep: "backups" }));
     render(<BackupsPreview />);
-    expect(await screen.findByText("# step 5 of 8 — preview")).toBeInTheDocument();
+    expect(await screen.findByText("# step 5 of 9 — preview")).toBeInTheDocument();
     await drawn();
     expect(summaryValue(/^kept per guest$/i)).toBe("20");
     expect(summaryValue(/^reaches back$/i)).toBe("about 6 months");
@@ -453,7 +453,7 @@ describe("backups preview", () => {
   it("shows the speed of each node's backup link", async () => {
     await save(persistedState({ currentStep: "backups", nodes: cluster(3, { nics: nics("2.5gbe", "1gbe") }) }));
     render(<BackupsPreview />);
-    await screen.findByText("# step 5 of 8 — preview");
+    await screen.findByText("# step 5 of 9 — preview");
     await drawn();
     // no backup bridge: the management link's nic
     expect(screen.getAllByText("2.5 gbe")).toHaveLength(3);
@@ -530,7 +530,7 @@ describe("backups preview", () => {
   it("no longer offers answer files", async () => {
     await save(persistedState({ currentStep: "backups" }));
     render(<BackupsPreview />);
-    await screen.findByText("# step 5 of 8 — preview");
+    await screen.findByText("# step 5 of 9 — preview");
     await drawn();
     expect(screen.queryByRole("link", { name: /answer-.*\.toml/ })).not.toBeInTheDocument();
   });
@@ -541,10 +541,23 @@ describe("access preview", () => {
     const state = persistedState({ currentStep: "access" });
     await save(state);
     render(<AccessPreview />);
-    expect(await screen.findByText("# step 6 of 8 — preview")).toBeInTheDocument();
+    expect(await screen.findByText("# step 6 of 9 — preview")).toBeInTheDocument();
     expect(await screen.findByText(ED25519_FINGERPRINT)).toBeInTheDocument();
     expect(screen.getAllByText("✓ set")).toHaveLength(3);
     for (const password of state.access.rootPasswords) expect(document.body.textContent).not.toContain(password);
+  });
+
+  it("shows where alerts go", async () => {
+    await save(persistedState({ currentStep: "access", access: accessPlan({ alertEmail: "ops@example.com" }) }));
+    render(<AccessPreview />);
+    expect(await screen.findByText("ops@example.com")).toBeInTheDocument();
+  });
+
+  it("won't hand off without an alert email", async () => {
+    await save(persistedState({ currentStep: "access", access: accessPlan({ alertEmail: "" }) }));
+    render(<AccessPreview />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/alert email/i);
+    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
   });
 
   it("marks a node without a root password, and won't hand off", async () => {
@@ -577,7 +590,7 @@ describe("access preview", () => {
   it("no longer offers answer files", async () => {
     await save(persistedState({ currentStep: "access" }));
     render(<AccessPreview />);
-    await screen.findByText("# step 6 of 8 — preview");
+    await screen.findByText("# step 6 of 9 — preview");
     expect(screen.queryByRole("link", { name: /answer-.*\.toml/ })).not.toBeInTheDocument();
   });
 
@@ -592,7 +605,7 @@ describe("access preview", () => {
     await user.clear(screen.getByLabelText(/^passphrase/i));
     await user.type(screen.getByLabelText(/^passphrase/i), "test passphrase");
     await user.click(screen.getByRole("button", { name: /^\[?\s*unlock/i }));
-    expect(await screen.findByText("# step 6 of 8 — preview")).toBeInTheDocument();
+    expect(await screen.findByText("# step 6 of 9 — preview")).toBeInTheDocument();
   });
 });
 
@@ -607,7 +620,7 @@ describe("software preview", () => {
     ];
     await save(persistedState({ currentStep: "software", nodes: nodes(), software: softwarePlan(guests) }));
     render(<SoftwarePreview />);
-    expect(await screen.findByText("# step 7 of 8 — preview")).toBeInTheDocument();
+    expect(await screen.findByText("# step 7 of 9 — preview")).toBeInTheDocument();
     expect(screen.getByText("100 web")).toBeInTheDocument();
     expect(screen.getByText("101 dns")).toBeInTheDocument();
     expect(screen.getByText("ct · ha")).toBeInTheDocument();

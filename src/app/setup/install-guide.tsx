@@ -254,7 +254,7 @@ function BootDiskField({
   );
 }
 
-function GuideStep({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+export function GuideStep({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <li className="flex flex-col border border-border bg-surface-100 p-5" style={{ gap: "var(--space-3)" }}>
       <p className="h3">
@@ -266,7 +266,7 @@ function GuideStep({ n, title, children }: { n: number; title: string; children:
   );
 }
 
-function Command({ text }: { text: string }) {
+export function Command({ text }: { text: string }) {
   return (
     <div className="pc-cmdline">
       <span className="code pc-cmdline__prompt">$</span>
