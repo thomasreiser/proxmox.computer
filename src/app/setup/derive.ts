@@ -132,18 +132,21 @@ export function interfaceIdsFor(nicCount: number, bonds: BondConfig[]): string[]
   return [...nicIds, ...bondIds];
 }
 
-// every other vlan tag already in use on the same interface's bridges —
-// used to catch two siblings accidentally claiming the same vlan.
+// every other vlan tag already in use on the same interface: its other
+// bridges', plus the bond's own when the native link is tagged — used to
+// catch an extra bridge claiming a vlan that's taken.
 export function siblingVlanTagsFor(
-  bridges: Record<string, BridgeConfig>,
+  network: Pick<NodeNetwork, "bridges" | "bonds">,
   count: number,
   interfaceId: string,
   excludeIndex: number,
 ): string[] {
   const tags: string[] = [];
+  const nativeTag = network.bonds.find((_, i) => `bond-${i}` === interfaceId)?.vlanTag;
+  if (nativeTag) tags.push(nativeTag);
   for (let idx = 0; idx < count; idx++) {
     if (idx === excludeIndex) continue;
-    const tag = bridges[bridgeKey(interfaceId, idx)]?.vlanTag;
+    const tag = network.bridges[bridgeKey(interfaceId, idx)]?.vlanTag;
     if (tag) tags.push(tag);
   }
   return tags;

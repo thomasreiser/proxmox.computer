@@ -345,6 +345,32 @@ describe("step 3 — bonds and interfaces", () => {
   });
 
   // regression: same snap-back as the bridge count
+  it("takes several vlans on a bond, but not the native link's tag twice", async () => {
+    const user = await renderAtNetworkStep();
+    await retype(user, screen.getByLabelText(/^number of bonds/i), "1");
+    for (const name of [/^nic 1/i, /^nic 2/i]) {
+      const box = within(group(/^nics in this bond/i)).getByRole("checkbox", { name });
+      if (!(box as HTMLInputElement).checked) await user.click(box);
+    }
+    await waitForSave((s) => s.nodes[0].network.bonds[0]?.nicIndices.length === 2);
+    await retype(user, screen.getByLabelText(/^native link's vlan tag/i), "20");
+    await retype(user, screen.getAllByLabelText(/^bridges on this interface/i)[0], "3");
+    const tags = await screen.findAllByLabelText(/^vlan tag/i);
+    expect(tags).toHaveLength(2);
+
+    await retype(user, tags[0], "20");
+    await user.tab();
+    expect(await screen.findByText(/already used by another bridge or the native link/i)).toBeInTheDocument();
+
+    await retype(user, tags[0], "30");
+    await retype(user, tags[1], "40");
+    expect(screen.queryByText(/already used by another bridge/i)).not.toBeInTheDocument();
+    await waitForSave((s) => {
+      const { bonds, bridges } = s.nodes[0].network;
+      return bonds[0].vlanTag === "20" && bridges["bond-0#1"]?.vlanTag === "30" && bridges["bond-0#2"]?.vlanTag === "40";
+    });
+  });
+
   it("takes a bond count typed over a cleared field at face value", async () => {
     const user = await renderAtNetworkStep();
     const count = screen.getByLabelText(/^number of bonds/i);

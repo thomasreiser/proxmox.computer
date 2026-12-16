@@ -158,6 +158,27 @@ describe("networkProblems", () => {
     expect(networkProblems({ ...complete(), nodes }).map((p) => p.field)).toContain("bridge vmbr1 vlan tag");
   });
 
+  it("refuses an extra bridge on the vlan its bond's native link is tagged with", () => {
+    const onBond = (bondTag: string) =>
+      cluster(1, {
+        nics: nics("1gbe", "1gbe", "1gbe"),
+        network: network({
+          bondCount: "1",
+          bonds: [bond({ nicIndices: [1, 2], vlanTag: bondTag })],
+          bridgeCounts: { "nic-0": "1", "bond-0": "2" },
+          bridges: {
+            "nic-0#0": bridge(),
+            "bond-0#0": bridge({ name: "vmbr1", ip: "10.0.40.0/24" }),
+            "bond-0#1": bridge({ name: "vmbr2", ip: "10.0.50.0/24", vlanTag: "50" }),
+          },
+        }),
+      });
+    const fields = (tag: string) => networkProblems({ ...complete(), nodes: onBond(tag) }).map((p) => p.field);
+    expect(fields("50")).toEqual(["bridge vmbr2 vlan tag"]);
+    expect(fields("40")).toEqual([]);
+    expect(fields("")).toEqual([]);
+  });
+
   it("checks bond names", () => {
     const nodes = cluster(1, {
       nics: nics("1gbe", "1gbe", "1gbe"),

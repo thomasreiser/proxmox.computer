@@ -122,12 +122,21 @@ describe("siblingVlanTagsFor", () => {
       "nic-0#1": bridge({ vlanTag: "20" }),
       "nic-0#2": bridge({ vlanTag: "30" }),
     };
-    expect(siblingVlanTagsFor(bridges, 3, "nic-0", 1)).toEqual(["30"]);
+    expect(siblingVlanTagsFor({ bridges, bonds: [] }, 3, "nic-0", 1)).toEqual(["30"]);
   });
 
   it("ignores bridges on a different interface", () => {
     const bridges = { "nic-0#1": bridge({ vlanTag: "20" }), "nic-1#1": bridge({ vlanTag: "20" }) };
-    expect(siblingVlanTagsFor(bridges, 2, "nic-0", 1)).toEqual([]);
+    expect(siblingVlanTagsFor({ bridges, bonds: [] }, 2, "nic-0", 1)).toEqual([]);
+  });
+
+  it("counts the tag on the bond's own native link", () => {
+    const bridges = { "bond-1#0": bridge(), "bond-1#1": bridge({ vlanTag: "20" }) };
+    const bonds = [bond({ vlanTag: "40" }), bond({ name: "bond1", nicIndices: [2, 3], vlanTag: "30" })];
+    expect(siblingVlanTagsFor({ bridges, bonds }, 2, "bond-1", 1)).toEqual(["30"]);
+    // another interface's bond doesn't matter, nor does an untagged one
+    expect(siblingVlanTagsFor({ bridges, bonds }, 2, "nic-1", 1)).toEqual([]);
+    expect(siblingVlanTagsFor({ bridges, bonds: [bond(), bond()] }, 2, "bond-1", 1)).toEqual([]);
   });
 });
 

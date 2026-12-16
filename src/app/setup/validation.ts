@@ -200,7 +200,7 @@ export function validateVlanTag(value: string, siblingTags: string[]): string | 
   if (!/^\d+$/.test(value)) return "whole numbers only";
   const n = Number(value);
   if (n < 1 || n > 4094) return "must be between 1 and 4094";
-  if (siblingTags.includes(value)) return "already used by another bridge on this interface — each needs a unique vlan";
+  if (siblingTags.includes(value)) return "already used by another bridge or the native link on this interface — each needs a unique vlan";
   return null;
 }
 

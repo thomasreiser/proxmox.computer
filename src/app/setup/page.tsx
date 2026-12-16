@@ -933,7 +933,7 @@ function BondFields({
 
           <div className={`pc-field ${bondVlanError ? "pc-field--error" : ""}`}>
             <label className="label pc-field__label" htmlFor={`bondvlan-${keyPrefix}-${bi}`}>
-              vlan tag
+              native link&apos;s vlan tag (optional)
             </label>
             <div className="pc-field__control">
               <span className="code pc-field__bracket">#</span>
@@ -950,7 +950,7 @@ function BondFields({
             </div>
             <span className="body-sm pc-field__hint">
               {bondVlanError ??
-                "tags this bond's own link at that vlan instead of leaving it native/untagged — leave blank for a plain native link on the main homelab vlan"}
+                "only for the bond's first bridge or storage link — blank leaves it untagged, on the main homelab vlan. a bond carries many vlans: for more, raise \"bridges on this interface\" below, one tag per extra bridge"}
             </span>
           </div>
         </div>
@@ -1632,7 +1632,7 @@ function NetworkStructureFields({
                       bridgeId={extraKey}
                       heading={`extra bridge (${extraBridge.name})`}
                       bridge={extraBridge}
-                      siblingVlanTags={siblingVlanTagsFor(node.network.bridges, count, iface.id, index)}
+                      siblingVlanTags={siblingVlanTagsFor(node.network, count, iface.id, index)}
                       names={names}
                       purposeOptions={bridgeOptions}
                       nicSpeeds={nicSpeedsForInterface(iface.id, node.nics, node.network.bonds)}
@@ -2251,7 +2251,7 @@ function NetworkFields({
                       bridgeId={extraKey}
                       heading={`extra bridge (${extraBridge.name})`}
                       bridge={extraBridge}
-                      siblingVlanTags={siblingVlanTagsFor(node.network.bridges, count, iface.id, index)}
+                      siblingVlanTags={siblingVlanTagsFor(node.network, count, iface.id, index)}
                       names={names}
                       purposeOptions={bridgeOptions}
                       nicSpeeds={nicSpeedsForInterface(iface.id, node.nics, node.network.bonds)}

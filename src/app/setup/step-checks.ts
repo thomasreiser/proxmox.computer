@@ -203,7 +203,7 @@ export function networkProblems(state: CheckedState): StepProblem[] {
     check(where, "number of bonds", validateIntRange(net.bondCount, 0, maxBonds, { required: true }));
     net.bonds.forEach((bond, b) => {
       check(where, `bond ${b + 1} name`, validateInterfaceName(bond.name) ?? validateUniqueName(bond.name, names.interfaces));
-      check(where, `bond ${b + 1} vlan tag`, validateOptionalVlanTag(bond.vlanTag));
+      check(where, `bond ${b + 1} native link's vlan tag`, validateOptionalVlanTag(bond.vlanTag));
     });
 
     const addressable = new Set(addressableBridgeKeys(node));
@@ -225,7 +225,7 @@ export function networkProblems(state: CheckedState): StepProblem[] {
         // an extra bridge shares its nic with a sibling, which linux only
         // allows when each is tagged with its own vlan
         if (idx > 0) {
-          check(where, `${label} vlan tag`, validateVlanTag(bridge.vlanTag, siblingVlanTagsFor(net.bridges, count, iface.id, idx)));
+          check(where, `${label} vlan tag`, validateVlanTag(bridge.vlanTag, siblingVlanTagsFor(net, count, iface.id, idx)));
         }
         if (addressable.has(key)) {
           const needsHost = needsHostIpForPurposes(bridge.purposes, bridge.otherNeedsHostIp);
