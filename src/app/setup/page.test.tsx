@@ -1548,18 +1548,18 @@ describe("step 8 — install", () => {
     // the guide's own steps — each holds lists of its own
     const titles = Array.from(guide.children).map((li) => li.querySelector(".h3")?.textContent);
     expect(titles).toEqual([
-      "01 get proxmox ve 9.2",
+      "01 get proxmox ve 9.3",
       "02 find each node's boot disk",
       "03 name the boot disk",
       "04 download the answer files",
       "05 build one iso per node",
       "06 write it to a usb stick and boot",
     ]);
-    expect(within(guide).getByRole("link", { name: "proxmox-ve_9.2-1.iso" })).toHaveAttribute(
+    expect(within(guide).getByRole("link", { name: "proxmox-ve_9.3-1.iso" })).toHaveAttribute(
       "href",
-      "https://enterprise.proxmox.com/iso/proxmox-ve_9.2-1.iso",
+      "https://enterprise.proxmox.com/iso/proxmox-ve_9.3-1.iso",
     );
-    expect(screen.getByText(/^echo "[0-9a-f]{64}\s+proxmox-ve_9\.2-1\.iso" \| sha256sum -c$/)).toBeInTheDocument();
+    expect(screen.getByText(/^echo "[0-9a-f]{64}\s+proxmox-ve_9\.3-1\.iso" \| sha256sum -c$/)).toBeInTheDocument();
   });
 
   it("says what each node's boot disk looks like in lsblk", async () => {
@@ -1653,7 +1653,7 @@ describe("step 8 — install", () => {
     expect(screen.getByText("proxmox-auto-install-assistant validate-answer answer-pve02.toml")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "proxmox-auto-install-assistant prepare-iso proxmox-ve_9.2-1.iso --fetch-from iso --answer-file answer-pve02.toml --output proxmox-ve-pve02.iso",
+        "proxmox-auto-install-assistant prepare-iso proxmox-ve_9.3-1.iso --fetch-from iso --answer-file answer-pve02.toml --output proxmox-ve-pve02.iso",
       ),
     ).toBeInTheDocument();
     expect(screen.getAllByText(/^proxmox-auto-install-assistant prepare-iso /)).toHaveLength(3);

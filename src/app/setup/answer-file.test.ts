@@ -129,10 +129,10 @@ describe("buildAnswerToml", () => {
     }
   });
 
-  it("is written for proxmox ve 9.2, and builds from its iso", () => {
+  it("is written for proxmox ve 9.3, and builds from its iso", () => {
     const toml = buildAnswerToml(pve01(), ctx, bare);
-    expect(toml.split("\n")[0]).toBe("# answer file for pve01.lab.lan — proxmox ve 9.2 unattended install");
-    expect(toml).toContain("prepare-iso proxmox-ve_9.2-1.iso --fetch-from iso");
+    expect(toml.split("\n")[0]).toBe("# answer file for pve01.lab.lan — proxmox ve 9.3 unattended install");
+    expect(toml).toContain("prepare-iso proxmox-ve_9.3-1.iso --fetch-from iso");
   });
 
   it("names its own file in the commands at the top", () => {
@@ -172,7 +172,7 @@ describe("buildAnswerToml", () => {
       nics: nics("10gbe", "10gbe"),
       network: network({ bonds: [bond({ nicIndices: [0, 1] })], bondCount: "1", managementInterfaceId: "bond-0" }),
     });
-    expect(buildAnswerToml(n, ctx, bare)).toMatch(/management is a bond/);
+    expect(buildAnswerToml(n, ctx, bare)).toMatch(/^# management is a bond .*needs each member's mac$/m);
     expect(buildAnswerToml(pve01(), ctx, bare)).not.toMatch(/management is a bond/);
   });
 

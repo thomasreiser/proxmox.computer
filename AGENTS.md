@@ -70,7 +70,7 @@ src/app/setup/
   boot-disk.ts      step 8's one question: each node's boot disk by its lsblk name (one
                     while identicalHardware), validateBootDiskName, bootDiskFor(),
                     answerBootDisk() — what the answer file gets, or null (placeholder)
-  install.ts        step 8's install guide logic: proxmox ve 9.2 iso + sha256, lsblk
+  install.ts        step 8's install guide logic: proxmox ve 9.3 iso + sha256, lsblk
                     clues per node, validate/prepare-iso commands, web ui urls
   install-guide.tsx step 8's six-part guide: iso → find disk → name it → download →
                     build iso → boot
@@ -92,7 +92,7 @@ src/app/setup/
                     reports are saved as pasted, per node, and re-read on load
   discover-panel.tsx step 9's two parts: the command and where to log in → a paste box
                     per node, read back as nic and disk tables with the hints
-  answer-file.ts    each node's answer.toml for the unattended installer (proxmox ve 9.2);
+  answer-file.ts    each node's answer.toml for the unattended installer (proxmox ve 9.3);
                     names only the boot disk typed in step 8, else CHANGE-ME; root password only as a $6$
                     hash; embeds the sealed setup as one comment line, which
                     readAnswerToml() + openAnswerSetup() read back; src/app/open-setup.tsx

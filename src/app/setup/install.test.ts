@@ -17,15 +17,16 @@ import {
 import { cluster, disks, installPlan, network, node } from "./test-fixtures";
 
 describe("the iso", () => {
-  it("is proxmox ve 9.2, straight from proxmox", () => {
-    expect(ISO_FILE).toBe("proxmox-ve_9.2-1.iso");
-    expect(ISO_URL).toBe("https://enterprise.proxmox.com/iso/proxmox-ve_9.2-1.iso");
+  it("is proxmox ve 9.3, straight from proxmox", () => {
+    expect(ISO_FILE).toBe("proxmox-ve_9.3-1.iso");
+    expect(ISO_URL).toBe("https://enterprise.proxmox.com/iso/proxmox-ve_9.3-1.iso");
   });
 
   it("is checked against its published sha256, in the two-space format both tools read", () => {
-    expect(ISO_SHA256).toMatch(/^[0-9a-f]{64}$/);
-    expect(checksumCommand("sha256sum")).toBe(`echo "${ISO_SHA256}  proxmox-ve_9.2-1.iso" | sha256sum -c`);
-    expect(checksumCommand("shasum")).toBe(`echo "${ISO_SHA256}  proxmox-ve_9.2-1.iso" | shasum -a 256 -c`);
+    // spelled out, so a new iso can't ship with the last one's checksum
+    expect(ISO_SHA256).toBe("cc4fc97b9ac3a5712ad5b665195753571923a18e11f5c2ebb113fdc29a50bd36");
+    expect(checksumCommand("sha256sum")).toBe(`echo "${ISO_SHA256}  proxmox-ve_9.3-1.iso" | sha256sum -c`);
+    expect(checksumCommand("shasum")).toBe(`echo "${ISO_SHA256}  proxmox-ve_9.3-1.iso" | shasum -a 256 -c`);
   });
 });
 

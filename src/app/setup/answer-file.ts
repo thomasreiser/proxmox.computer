@@ -1,5 +1,5 @@
 // Each node's answer.toml: the file proxmox's unattended installer reads
-// (phase 02 on /how-it-works). Written for proxmox ve 9.2 — kebab-case keys.
+// (phase 02 on /how-it-works). Written for proxmox ve 9.3 — kebab-case keys.
 // Reference: https://pve.proxmox.com/wiki/Automated_Installation
 //
 // The wizard records intent, never device identity, and this file sits on
@@ -19,9 +19,9 @@ import { STORAGE_VERSION, type NodeInfo, type PersistedState, type SavedStepId }
 import { restoreSaved } from "./saved-state";
 
 /** the release the answer files and the install guide are written for */
-export const PROXMOX_VERSION = "9.2";
+export const PROXMOX_VERSION = "9.3";
 /** its installer iso, as published on enterprise.proxmox.com/iso */
-export const PROXMOX_ISO_FILE = "proxmox-ve_9.2-1.iso";
+export const PROXMOX_ISO_FILE = "proxmox-ve_9.3-1.iso";
 
 /** the placeholder the installer can't match — it stops rather than guesses */
 export const DISK_PLACEHOLDER = "CHANGE-ME";
@@ -215,7 +215,7 @@ export function buildAnswerToml(node: NodeInfo, ctx: AnswerContext, extras: Answ
     `gateway = ${tomlString(ctx.gateway)}`,
     `dns = ${tomlString(ctx.dns)}`,
     mgmtIsBond
-      ? "# management is a bond — the installer can't build one, so it installs on a single member; ansible builds the bond later"
+      ? "# management is a bond — this file installs on a single member, and ansible builds the bond later. [network.bond] could build it now, but needs each member's mac"
       : "# the installer picks the management nic itself",
     "# to pin it, find its mac with: proxmox-auto-install-assistant device-info -t network",
     '# filter.ID_NET_NAME_MAC = "*a0369f0ab382"',
